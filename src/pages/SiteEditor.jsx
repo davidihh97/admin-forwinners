@@ -746,6 +746,7 @@ function SectionPanel({ id, site, data, upd, onBack, onScroll, page, pageSection
             ...(x.position === 'after' && !pageSections.some((p) => p.head === x.after) ? [{ value: `after:${x.after}`, label: `Después de «${(x.after || '').slice(0, 50)}» (no encontrada)` }] : []),
             { value: 'bottom', label: 'Al final de la página' },
           ]} />
+        <Select label="Se ve en" value={x.show || 'all'} onChange={(v) => set({ show: v === 'all' ? '' : v })} options={[{ value: 'all', label: 'Computadora y celular' }, { value: 'desktop', label: 'Solo en computadora' }, { value: 'mobile', label: 'Solo en celular' }]} />
         <Select label="Fondo" value={x.bg || 'none'} onChange={(v) => set({ bg: v })} options={[{ value: 'none', label: 'Blanco' }, { value: 'alt', label: 'Gris azulado' }, { value: 'dark', label: 'Azul oscuro' }]} />
         {t === 'hero' && <Text label="Texto pequeño arriba" value={x.kicker} onChange={(v) => set({ kicker: v })} />}
         {t === 'html' && <HtmlEditor x={x} set={set} />}
