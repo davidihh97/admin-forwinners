@@ -6,6 +6,7 @@ export const localDay = (d = new Date()) => d.toLocaleDateString('en-CA', { time
 // ---------- tablas: se crean y actualizan solas (no hace falta la consola de D1) ----------
 const ATT_COLUMNS = {
   teacher_id: 'INTEGER', teacher_name: 'TEXT', subject: 'TEXT', topic: 'TEXT', class_id: 'INTEGER', reviewed: 'INTEGER',
+  status: 'TEXT', approved_by: 'TEXT', approved_at: 'TEXT',
 };
 let ready = null;
 export function ensureSchema(env) {
@@ -98,7 +99,9 @@ async function sameSecret(a, b) {
   return d === 0;
 }
 
-export const DEFAULT_KIOSK = { active: false, token: '', needPhone: true, needSignature: true, allowUnknown: false, maxHours: 8, title: 'For Winners' };
+export const DEFAULT_KIOSK = { active: false, token: '', needPhone: true, needSignature: true, allowUnknown: false, maxHours: 8, visitMinutes: 60, title: 'For Winners' };
+// Registros válidos: los aprobados y los anteriores a la verificación (sin estado).
+export const APPROVED = "(status IS NULL OR status = 'approved')";
 
 async function kioskConfig(env) {
   const row = await env.DB.prepare("SELECT value FROM content WHERE key = 'kiosk'").first();
@@ -119,6 +122,8 @@ async function limited(env, request, kind, max) {
 
 const out = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+
+const hm = (iso) => new Date(iso).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ });
 
 export async function kiosk(request, env, url) {
   const cfg = await kioskConfig(env);
@@ -146,10 +151,10 @@ export async function kiosk(request, env, url) {
     const words = q.split(' ');
     const found = results.filter((r) => { const n = norm(r.full_name); return words.every((w) => n.split(' ').some((x) => x.startsWith(w))); }).slice(0, 8);
     const today = localDay();
-    const open = found.length
-      ? (await env.DB.prepare(`SELECT person_id FROM attendance_log WHERE check_out IS NULL AND day = ? AND person_id IN (${found.map(() => '?').join(',')})`).bind(today, ...found.map((f) => f.id)).all()).results.map((r) => r.person_id)
+    const done = found.length
+      ? (await env.DB.prepare(`SELECT person_id FROM attendance_log WHERE day = ? AND (status IS NULL OR status != 'rejected') AND person_id IN (${found.map(() => '?').join(',')})`).bind(today, ...found.map((f) => f.id)).all()).results.map((r) => r.person_id)
       : [];
-    return out(found.map((f) => ({ id: f.id, name: f.full_name, type: f.person_type, inside: open.includes(f.id) })));
+    return out(found.map((f) => ({ id: f.id, name: f.full_name, type: f.person_type, done: done.includes(f.id) })));
   }
 
   if (p === '/api/kiosk/sign' && isPost) {
@@ -178,23 +183,13 @@ export async function kiosk(request, env, url) {
     const today = localDay(now);
     const ip = request.headers.get('CF-Connecting-IP') || null;
     const who = person ? ['person_id = ?', person.id] : ['person_id IS NULL AND person_name = ?', name];
-    const open = await env.DB.prepare(`SELECT * FROM attendance_log WHERE ${who[0]} AND check_out IS NULL AND day = ? ORDER BY id DESC LIMIT 1`).bind(who[1], today).first();
-    const last = await env.DB.prepare(`SELECT check_in, check_out FROM attendance_log WHERE ${who[0]} ORDER BY id DESC LIMIT 1`).bind(who[1]).first();
-    const lastTime = last ? new Date(last.check_out || last.check_in).getTime() : 0;
-    if (now - lastTime < 60_000) return out({ error: 'Ya registramos tu firma hace un momento.' }, 409);
-
-    const month = today.slice(0, 7);
-    const monthMinutes = async () =>
-      (await env.DB.prepare(`SELECT COALESCE(SUM(minutes), 0) AS m FROM attendance_log WHERE ${who[0]} AND day LIKE ?`).bind(who[1], `${month}%`).first()).m;
-
-    if (open) {
-      const minutes = Math.max(0, Math.min(Math.round((now - new Date(open.check_in)) / 60000), (Number(cfg.maxHours) || 12) * 60));
-      await env.DB.prepare('UPDATE attendance_log SET check_out = ?, sign_out = ?, minutes = ? WHERE id = ?').bind(iso, sig || null, minutes, open.id).run();
-      return out({ action: 'out', name, check_in: open.check_in, check_out: iso, minutes, monthMinutes: await monthMinutes() });
-    }
-    await env.DB.prepare('INSERT INTO attendance_log (person_id, person_name, person_type, day, check_in, sign_in, source, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(person?.id || null, name, person?.person_type || 'other', today, iso, sig || null, 'kiosk', ip).run();
-    return out({ action: 'in', name, check_in: iso, monthMinutes: await monthMinutes() });
+    // Un solo registro por persona y día (los rechazados no cuentan).
+    const dup = await env.DB.prepare(`SELECT id, check_in FROM attendance_log WHERE ${who[0]} AND day = ? AND (status IS NULL OR status != 'rejected') LIMIT 1`).bind(who[1], today).first();
+    if (dup) return out({ error: `Ya registraste tu asistencia hoy (${hm(dup.check_in)}).` }, 409);
+    const minutes = Math.max(15, Math.min(Number(cfg.visitMinutes) || 60, 14 * 60));
+    await env.DB.prepare("INSERT INTO attendance_log (person_id, person_name, person_type, day, check_in, minutes, sign_in, source, ip, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'kiosk', ?, 'pending')")
+      .bind(person?.id || null, name, person?.person_type || 'other', today, iso, minutes, sig || null, ip).run();
+    return out({ action: 'registered', name, check_in: iso, pending: true });
   }
   return out({ error: 'No encontrado' }, 404);
 }
@@ -206,14 +201,13 @@ export async function summary(env, can) {
   const res = { today };
   const q = (sql, ...a) => env.DB.prepare(sql).bind(...a).first();
   if (can(['asistencia'])) {
-    res.inside = (await q('SELECT COUNT(*) AS n FROM attendance_log WHERE day = ? AND check_out IS NULL', today)).n;
-    res.todayVisits = (await q('SELECT COUNT(DISTINCT COALESCE(person_id, person_name)) AS n FROM attendance_log WHERE day = ?', today)).n;
-    res.monthHours = Math.round(((await q("SELECT COALESCE(SUM(minutes), 0) AS m FROM attendance_log WHERE day LIKE ? AND person_type = 'student'", `${month}%`)).m / 60) * 10) / 10;
-    res.forgotten = (await q('SELECT COUNT(*) AS n FROM attendance_log WHERE day < ? AND check_out IS NULL', today)).n;
+    res.pending = (await q("SELECT COUNT(*) AS n FROM attendance_log WHERE status = 'pending'")).n;
+    res.todayVisits = (await q(`SELECT COUNT(DISTINCT COALESCE(person_id, person_name)) AS n FROM attendance_log WHERE day = ? AND (status IS NULL OR status != 'rejected')`, today)).n;
+    res.monthHours = Math.round(((await q(`SELECT COALESCE(SUM(minutes), 0) AS m FROM attendance_log WHERE day LIKE ? AND person_type = 'student' AND ${APPROVED}`, `${month}%`)).m / 60) * 10) / 10;
     res.absent7 = (await q(
       `SELECT COUNT(*) AS n FROM people p WHERE p.person_type = 'student' AND p.status = 'active'
        AND EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = p.id AND e.status = 'active')
-       AND NOT EXISTS (SELECT 1 FROM attendance_log a WHERE a.person_id = p.id AND a.day >= date(?, '-7 days'))`, today)).n;
+       AND NOT EXISTS (SELECT 1 FROM attendance_log a WHERE a.person_id = p.id AND a.day >= date(?, '-7 days') AND (a.status IS NULL OR a.status != 'rejected'))`, today)).n;
   }
   if (can(['pagos'])) {
     const late = await q("SELECT COUNT(*) AS n, COALESCE(SUM(amount), 0) AS s FROM payments WHERE status = 'pending' AND due_date < ?", today);

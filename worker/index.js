@@ -389,13 +389,17 @@ async function table(request, env, user, name, sub, url) {
     const b = await body(request);
     const rows = Array.isArray(b.rows) ? b.rows.slice(0, 500) : [];
     need(rows.length, 400, 'Sin datos');
+    if (name === 'attendance_log') for (const r of rows) Object.assign(r, { source: 'manual', created_by: user.username, status: 'approved' });
     const res = await env.DB.batch(rows.map((r) => insertStmt(env, name, def, r)));
     if (!def.quiet) await audit(env, user, 'crear', name, null, `${rows.length} registros`);
     return json(res.map((x) => x.results?.[0]));
   }
   if (m === 'POST' && !sub) {
     const data = await body(request);
-    if (name === 'attendance_log') { data.source = data.source || 'manual'; data.created_by = user.username; }
+    if (name === 'attendance_log') {
+      // Lo que registra el administrador queda aprobado directamente.
+      data.source = 'manual'; data.created_by = user.username; data.status = 'approved';
+    }
     const row = await insertStmt(env, name, def, data).first();
     if (!def.quiet) await audit(env, user, 'crear', name, row?.id, describeRow(row));
     return json(row);
@@ -403,6 +407,11 @@ async function table(request, env, user, name, sub, url) {
   need(sub && /^\d+$/.test(sub), 400, 'Falta el id');
   if (m === 'PATCH') {
     const data = clean(def, await body(request));
+    if (name === 'attendance_log' && data.status) {
+      need(['pending', 'approved', 'rejected'].includes(data.status), 400, 'Estado inválido');
+      data.approved_by = data.status === 'pending' ? null : user.username;
+      data.approved_at = data.status === 'pending' ? null : new Date().toISOString();
+    }
     const cols = Object.keys(data);
     need(cols.length, 400, 'Sin cambios');
     const row = await env.DB.prepare(`UPDATE ${name} SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ? RETURNING ${def.select || '*'}`)

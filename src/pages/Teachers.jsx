@@ -20,11 +20,11 @@ export default function Teachers() {
     for (const t of teachers) m[t.id] = { hours: 0, sessions: 0, noTime: 0, days: new Set() };
     for (const l of logs.rows || []) {
       if (!String(l.day).startsWith(month) || !m[l.person_id]) continue;
+      if (l.status === 'pending' || l.status === 'rejected') { if (l.status === 'pending') m[l.person_id].noTime++; continue; }
       const x = m[l.person_id];
       x.sessions++;
       x.days.add(l.day);
       x.hours += (l.minutes || 0) / 60;
-      if (!l.check_out) x.noTime++;
     }
     return m;
   }, [teachers, logs.rows, month]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -56,7 +56,7 @@ export default function Teachers() {
 
   return (
     <>
-      <PageHead title="Profesores" desc="Las horas salen de sus firmas de entrada y salida en el enlace de asistencia.">
+      <PageHead title="Profesores" desc="Las horas salen de sus asistencias aprobadas (registradas con el código QR o a mano).">
         <button className="btn primary" onClick={() => setEdit({ full_name: '', phone: '', email: '', subjects: '', hourly_rate: data.params.costoProfesorHora, notes: '' })}><Plus size={16} /> Nuevo profesor</button>
       </PageHead>
       <div className="card" style={{ marginBottom: 14 }}>
@@ -84,7 +84,7 @@ export default function Teachers() {
                 <div><div className="small muted">Horas</div><b>{Math.round(st.hours * 10) / 10}</b></div>
                 <div><div className="small muted">A pagar</div><b>{money(st.hours * rate(t))}</b></div>
               </div>
-              {st.noTime > 0 && <div className="small" style={{ color: '#b45309', marginTop: 6 }}>{st.noTime} visita(s) sin salida registrada: no se cuentan. Corrígelas en Asistencia.</div>}
+              {st.noTime > 0 && <div className="small" style={{ color: '#b45309', marginTop: 6 }}>{st.noTime} asistencia(s) por verificar: no se cuentan hasta que las apruebes en Asistencia.</div>}
               <div style={{ marginTop: 10 }}>
                 {po ? <span className="chip tag-ok"><Check size={13} /> Pagado {money(po.amount)} el {fmtDate(po.paid_at)}</span>
                   : <button className="btn sm" disabled={!st.hours} onClick={() => pay(t)}>Registrar pago del mes</button>}

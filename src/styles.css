@@ -446,3 +446,12 @@ button.kpi { font: inherit; color: inherit; width: 100%; }
 .cs-list { padding: 22px; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; }
 @media (max-width: 800px) { .modal.class-screen { grid-template-columns: 1fr; overflow: auto; } .cs-qr { border-right: 0; border-bottom: 1px solid var(--line); } }
 .linkbox, .cs-qr .mono { font-feature-settings: 'calt' 0; }
+.code-area { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; tab-size: 2; resize: vertical; }
+.btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+.btn.ok:hover { filter: brightness(0.95); }
+.sig-thumb { display: block; width: 120px; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: zoom-in; }
+.sig-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.pick-list { max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 4px; margin-bottom: 12px; }
+.pick-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
+.pick-item:hover { background: var(--panel-2); }
+.pick-item.on { background: var(--accent-soft); }

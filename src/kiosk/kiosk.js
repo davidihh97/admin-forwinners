@@ -9,7 +9,6 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const initials = (n) => String(n).trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const TZ = 'America/Guayaquil';
 const hm = (iso) => new Date(iso).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
-const dur = (min) => { const h = Math.floor(min / 60); const m = Math.round(min % 60); return h ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`; };
 let info = null;
 let resetTimer = null;
 
@@ -59,7 +58,7 @@ function start() {
         if (my !== seq) return;
         if (!Array.isArray(res)) throw new Error(res.error);
         list.innerHTML = res.length
-          ? res.map((p, i) => `<button class="k-item" data-i="${i}" type="button"><span class="av">${esc(initials(p.name))}</span><span class="grow">${esc(p.name)}</span>${p.type === 'teacher' ? '<span class="k-tag">Profesor</span>' : ''}${p.inside ? '<span class="k-tag in">Dentro</span>' : ''}</button>`).join('')
+          ? res.map((p, i) => `<button class="k-item" data-i="${i}" type="button"><span class="av">${esc(initials(p.name))}</span><span class="grow">${esc(p.name)}</span>${p.type === 'teacher' ? '<span class="k-tag">Profesor</span>' : ''}${p.done ? '<span class="k-tag in">Ya registrado hoy</span>' : ''}</button>`).join('')
           : `<p>No encontramos «${esc(v)}».${info.allowUnknown ? ' Revisa cómo lo escribiste o usa «No aparezco en la lista».' : ' Avisa en recepción.'}</p>`;
         list.querySelectorAll('.k-item').forEach((b) => b.addEventListener('click', () => sign(res[+b.dataset.i])));
       } catch (e) {
@@ -81,10 +80,10 @@ function start() {
 
 /* ---------- paso 2: firmar ---------- */
 function sign(person) {
-  const inside = !!person.inside;
   body.innerHTML = `
     <div class="k-who"><span class="av">${esc(initials(person.name))}</span><div><h1>${esc(person.name)}</h1>
-      <span class="k-action ${inside ? 'out' : 'in'}">${inside ? '← Registrar salida' : '→ Registrar entrada'} · ${hm(new Date().toISOString())}</span></div></div>
+      <span class="k-action in">✓ Registrar asistencia · ${hm(new Date().toISOString())}</span></div></div>
+    ${person.done ? '<div class="k-err">Ya registraste tu asistencia hoy. Si fue un error, avisa en recepción.</div>' : ''}
     ${info.needPhone && !person.unknown ? '<label><p style="margin-bottom:6px">Últimos 4 dígitos de tu celular</p><input class="k-input k-phone" id="ph" inputmode="numeric" maxlength="4" autocomplete="off" /></label>' : ''}
     <div><p style="margin-bottom:8px">Firma aquí con el dedo o el mouse</p>
       <div class="k-sig-wrap"><canvas id="pad" aria-label="Recuadro para firmar"></canvas><div class="k-sig-line"></div><div class="k-sig-hint" id="hint">Firma sobre la línea</div></div></div>
@@ -114,16 +113,12 @@ function sign(person) {
 /* ---------- paso 3: listo ---------- */
 function done(r) {
   const first = String(r.name).split(/\s+/)[0];
-  const out = r.action === 'out';
   body.className = 'k-card k-done';
   body.innerHTML = `
-    <div class="ic ${out ? 'out' : ''}">${out ? '👋' : '✓'}</div>
-    <h1>${out ? `¡Hasta pronto, ${esc(first)}!` : `¡Bienvenido, ${esc(first)}!`}</h1>
-    <p>${out ? `Salida registrada a las ${hm(r.check_out)}` : `Entrada registrada a las ${hm(r.check_in)}`}</p>
-    <div class="k-stats">
-      ${out ? `<div class="k-stat"><small>Hoy estuviste</small><b>${dur(r.minutes)}</b></div>` : ''}
-      <div class="k-stat"><small>Total este mes</small><b>${dur(r.monthMinutes || 0)}</b></div>
-    </div>
+    <div class="ic">✓</div>
+    <h1>¡Gracias, ${esc(first)}!</h1>
+    <p>Asistencia registrada a las ${hm(r.check_in)}.</p>
+    <p class="small" style="opacity:.75">Recepción la confirmará en el sistema.</p>
     <div class="k-bar"><i id="bar" style="width:100%"></i></div>
     <button class="k-btn ghost" id="next" type="button">Siguiente persona</button>`;
   const next = () => { body.className = 'k-card'; start(); };

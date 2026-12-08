@@ -11,7 +11,8 @@ import { Modal } from '../components/ui';
 import { useStore } from '../lib/store';
 import * as backend from '../lib/backend';
 import { buildPublished, publicSnapshot, stable, stripPub } from '../site/publish';
-import { PAGES, SECTION_TYPES, BUTTON_STYLES, SERVICE_KEYS, MENU_KEYS, newSection } from '../site/defaultSite';
+import { PAGES, SECTION_TYPES, BUTTON_STYLES, SERVICE_KEYS, MENU_KEYS, HTML_TEMPLATES, newSection } from '../site/defaultSite';
+import { sanitizeHtml } from '../site/sanitize';
 import { uid } from '../lib/time';
 import { Text, Select, Seg, Check, Field } from '../components/ui';
 
@@ -205,7 +206,7 @@ export default function SiteEditor() {
 
         <div className="dz-panel">
           {sel?.kind === 'el' && <ElementPanel key={sel.pick.sel} pick={sel.pick} page={page} site={s} upd={upd} onBack={() => setSel(null)} onSelect={(k) => pick(k)} />}
-          {sel?.kind === 'section' && <SectionPanel id={sel.id} site={s} data={data} upd={upd} onBack={() => setSel(null)} onScroll={(id) => frame.current?.contentWindow?.postMessage({ fwScrollTo: id }, origin)} />}
+          {sel?.kind === 'section' && <SectionPanel id={sel.id} site={s} data={data} upd={upd} page={page} pageSections={sections} onBack={() => setSel(null)} onScroll={(id) => frame.current?.contentWindow?.postMessage({ fwScrollTo: id }, origin)} />}
           {sel?.kind === 'panel' && sel.id === 'historial' && (
             <HistoryPanel published={published} onBack={() => setSel(null)}
               onDraft={(v) => { site.replace(stripPub(v)); lastSent.current = null; setTimeout(() => send('reload'), 100); notify('Versión cargada en el borrador. Revísala y pulsa Publicar.'); }}
@@ -672,7 +673,56 @@ function DataPanel({ id, page, site, data, upd, onBack, onPick, onHero, onSeason
 }
 
 /* ---------- secciones nuevas ---------- */
-function SectionPanel({ id, site, data, upd, onBack, onScroll }) {
+function HtmlEditor({ x, set }) {
+  const [img, setImg] = useState('');
+  const ta = useRef(null);
+  const clean = useMemo(() => sanitizeHtml(x.html || ''), [x.html]);
+  const insert = (snippet) => {
+    const el = ta.current;
+    const v = x.html || '';
+    const at = el && document.activeElement === el ? el.selectionStart : (el?.dataset.pos ? +el.dataset.pos : v.length);
+    set({ html: v.slice(0, at) + snippet + v.slice(at) });
+  };
+  return (
+    <>
+      <Select label="Empezar con una plantilla" value="" onChange={(id) => {
+        const tpl = HTML_TEMPLATES.find((z) => z.id === id);
+        if (!tpl) return;
+        if ((x.html || '').trim() && !confirm('¿Reemplazar el código actual por la plantilla?')) return;
+        set({ html: tpl.html });
+      }} options={[{ value: '', label: 'Elegir plantilla…' }, ...HTML_TEMPLATES.map((z) => ({ value: z.id, label: z.label }))]} />
+      <Field label="Código HTML" hint="Los cambios se ven al instante en la vista previa.">
+        <textarea ref={ta} className="input code-area" rows={14} spellCheck={false} value={x.html || ''}
+          onBlur={(e) => { e.target.dataset.pos = e.target.selectionStart; }}
+          onKeyDown={(e) => { if (e.key === 'Tab') { e.preventDefault(); const el = e.target; const a = el.selectionStart; set({ html: el.value.slice(0, a) + '  ' + el.value.slice(el.selectionEnd) }); requestAnimationFrame(() => { el.selectionStart = el.selectionEnd = a + 2; }); } }}
+          onChange={(e) => set({ html: e.target.value })} />
+      </Field>
+      {clean.removed > 0 && (
+        <div className="alert warn small">⚠️ Se quitaron {clean.removed} parte(s) no permitidas (scripts, eventos como onclick, formularios o enlaces externos no seguros). El resto se muestra normal.</div>
+      )}
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+        <button type="button" className="btn sm" onClick={() => insert('\n<h3>Subtítulo</h3>\n')}>+ Título</button>
+        <button type="button" className="btn sm" onClick={() => insert('\n<p>Nuevo párrafo.</p>\n')}>+ Párrafo</button>
+        <button type="button" className="btn sm" onClick={() => insert('\n<p><a class="btn" href="contacto.html">Botón</a></p>\n')}>+ Botón</button>
+        <button type="button" className="btn sm" onClick={() => insert('\n<ul>\n  <li>Elemento</li>\n  <li>Elemento</li>\n</ul>\n')}>+ Lista</button>
+      </div>
+      <ImageInput label="Insertar imagen o video" value={img} onChange={(v) => {
+        if (!v) return setImg('');
+        insert(/\.(mp4|webm|mov)$|video/i.test(v) ? `\n<video src="${v}" controls playsinline style="max-width:100%;border-radius:var(--r-card)"></video>\n` : `\n<img src="${v}" alt="" style="max-width:100%;border-radius:var(--r-card)">\n`);
+        setImg('');
+      }} />
+      <Check label="Ocupar todo el ancho (sin márgenes, título ni botones)" checked={!!x.full} onChange={(v) => set({ full: v })} />
+      <details className="small muted">
+        <summary>¿Qué se puede usar?</summary>
+        <p>Etiquetas normales: títulos (h1–h4), párrafos, enlaces, imágenes, videos, listas, tablas, div, span, citas. Clases de la web: <code>card</code>, <code>g g2</code> / <code>g g3</code> (columnas), <code>btn</code>, <code>btn o</code> (borde), <code>c</code> (centrado), <code>lead</code>, <code>eyebrow</code>.</p>
+        <p>Se pueden incrustar (iframe) videos de YouTube y Vimeo, mapas y formularios de Google, Drive, Spotify, Instagram, TikTok y Facebook.</p>
+        <p>Por seguridad no se permiten scripts, &lt;style&gt;, formularios propios ni eventos (onclick…). Si pegas algo así, se quita solo.</p>
+      </details>
+    </>
+  );
+}
+
+function SectionPanel({ id, site, data, upd, onBack, onScroll, page, pageSections = [] }) {
   const i = (site.sections || []).findIndex((x) => x.id === id);
   const x = site.sections?.[i];
   useEffect(() => { if (x) onScroll(id); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -687,11 +737,25 @@ function SectionPanel({ id, site, data, upd, onBack, onScroll }) {
       <div className="pb">
         <Check label="Mostrar en la web" checked={x.visible} onChange={(v) => set({ visible: v })} />
         <Select label="Página" value={x.page} onChange={(v) => set({ page: v })} options={PAGES.map(([value, label]) => ({ value, label }))} />
-        <Field label="Ubicación"><Seg value={x.position || 'bottom'} onChange={(v) => set({ position: v })} options={[{ value: 'top', label: 'Arriba (después del inicio)' }, { value: 'bottom', label: 'Al final' }]} /></Field>
+        <Select label="Ubicación" value={x.position === 'after' ? `after:${x.after}` : (x.position || 'bottom')}
+          onChange={(v) => set(v.startsWith('after:') ? { position: 'after', after: v.slice(6) } : { position: v, after: '' })}
+          options={[
+            { value: 'before-first', label: 'Al inicio (antes de la primera sección)' },
+            { value: 'top', label: 'Arriba (después de la primera sección)' },
+            ...((x.page || 'index.html') === page ? pageSections.filter((p) => p.head).map((p) => ({ value: `after:${p.head}`, label: `Después de «${p.head.slice(0, 50)}»` })) : []),
+            ...(x.position === 'after' && !pageSections.some((p) => p.head === x.after) ? [{ value: `after:${x.after}`, label: `Después de «${(x.after || '').slice(0, 50)}» (no encontrada)` }] : []),
+            { value: 'bottom', label: 'Al final de la página' },
+          ]} />
+        <Select label="Se ve en" value={x.show || 'all'} onChange={(v) => set({ show: v === 'all' ? '' : v })} options={[{ value: 'all', label: 'Computadora y celular' }, { value: 'desktop', label: 'Solo en computadora' }, { value: 'mobile', label: 'Solo en celular' }]} />
         <Select label="Fondo" value={x.bg || 'none'} onChange={(v) => set({ bg: v })} options={[{ value: 'none', label: 'Blanco' }, { value: 'alt', label: 'Gris azulado' }, { value: 'dark', label: 'Azul oscuro' }]} />
         {t === 'hero' && <Text label="Texto pequeño arriba" value={x.kicker} onChange={(v) => set({ kicker: v })} />}
-        <Text label="Título" value={x.title} onChange={(v) => set({ title: v })} hint="*palabra* = color de acento" />
-        <Text label="Subtítulo" area rows={2} value={x.subtitle} onChange={(v) => set({ subtitle: v })} />
+        {t === 'html' && <HtmlEditor x={x} set={set} />}
+        {!(t === 'html' && x.full) && (
+          <>
+            <Text label={t === 'html' ? 'Título (opcional)' : 'Título'} value={x.title} onChange={(v) => set({ title: v })} hint="*palabra* = color de acento" />
+            <Text label="Subtítulo" area rows={2} value={x.subtitle} onChange={(v) => set({ subtitle: v })} />
+          </>
+        )}
         {t === 'text' && <Text label="Texto" area rows={5} value={x.body} onChange={(v) => set({ body: v })} />}
         {(t === 'hero' || t === 'text') && <ImageInput label="Imagen" value={x.image} onChange={(v) => set({ image: v })} />}
         {t === 'text' && x.image && <Seg value={x.imageSide || 'right'} onChange={(v) => set({ imageSide: v })} options={[{ value: 'left', label: 'Imagen a la izquierda' }, { value: 'right', label: 'A la derecha' }]} />}
@@ -714,7 +778,7 @@ function SectionPanel({ id, site, data, upd, onBack, onScroll }) {
             </div>
           </Field>
         )}
-        {t !== 'faq' && (
+        {t !== 'faq' && !(t === 'html' && x.full) && (
           <>
             <b className="small">Botones</b>
             <ListEditor items={x.buttons} onChange={(v) => set({ buttons: v })} newItem={{ label: 'Botón', url: '', style: 'primary' }} fields={[['label', 'Texto'], ['url', 'Enlace (vacío si abre WhatsApp)']]} addLabel="Agregar botón" />
