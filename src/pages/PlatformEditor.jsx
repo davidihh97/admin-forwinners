@@ -262,6 +262,7 @@ const TEXTS = [
   ['Pantalla de pago («Activa tu acceso»)', [
     ['payTitle', 'Título'], ['payLead', 'Descripción', true], ['payWaiting', 'Estado: esperando comprobante'], ['payReview', 'Estado: comprobante recibido'],
     ['payWhatsapp', 'Mensaje de WhatsApp con el comprobante', true, 'Variables: {nombre} {cedula} {monto} {codigo}'],
+    ['refundNotice', 'Aviso de compra definitiva (registro y pago)', true], ['payAccept', 'Casilla de aceptación al pagar', true],
   ]],
   ['Listado de universidades', [['unisTitle', 'Título'], ['unisLead', 'Descripción', true]]],
 ];
@@ -295,6 +296,7 @@ function GeneralEditor({ v, set }) {
           <Text label="RUC o cédula del titular" value={bank.holderId} onChange={(x) => setB('holderId', x)} />
         </div>
       </div>
+      <LegalEditor v={v} set={set} />
       {TEXTS.map(([title, fields]) => (
         <div className="card" style={{ marginBottom: 12 }} key={title}>
           <div className="card-h"><b>{title}</b></div>
@@ -322,6 +324,34 @@ function GeneralEditor({ v, set }) {
         </div>
       ))}
     </>
+  );
+}
+
+// Términos y condiciones: al cambiar la versión, cada estudiante debe aceptarlos de nuevo.
+function LegalEditor({ v, set }) {
+  const L = v.legal || { version: '', title: 'Términos y condiciones', intro: '', sections: [] };
+  const setL = (k, val) => set({ ...v, legal: { ...L, [k]: val } });
+  const secs = L.sections || [];
+  const today = new Date().toISOString().slice(0, 10);
+  return (
+    <div className="card" style={{ marginBottom: 12 }}>
+      <div className="card-h"><b>Términos y condiciones</b><span className="small muted">Página /terminos. Variables: {'{precio}'} {'{dias}'}</span></div>
+      {!v.legal && <div className="alert warn" style={{ marginBottom: 12 }}>Este documento aún no tiene términos guardados: abre la plataforma una vez (se cargan solos) y recarga esta página.</div>}
+      <div className="grid g3">
+        <Text label="Versión" value={L.version} onChange={(x) => setL('version', x)} hint="Al cambiarla, todos deben aceptar de nuevo." />
+        <Text label="Título" value={L.title} onChange={(x) => setL('title', x)} />
+        <div className="field"><span>&nbsp;</span><button type="button" className="btn" onClick={() => setL('version', today)}>Nueva versión ({today})</button></div>
+      </div>
+      <div style={{ marginTop: 12 }}><Text label="Introducción" area rows={3} value={L.intro} onChange={(x) => setL('intro', x)} /></div>
+      {secs.map((x, i) => (
+        <div className="pf-block" key={i} style={{ marginTop: 10 }}>
+          <div className="row"><b className="grow">{x.h || 'Sección'}</b><ItemTools list={secs} i={i} label="sección" onChange={(y) => setL('sections', y)} /></div>
+          <Text label="Título" value={x.h} onChange={(y) => setL('sections', secs.map((z, k) => (k === i ? { ...z, h: y } : z)))} />
+          <Text label="Texto" area rows={4} value={x.p} onChange={(y) => setL('sections', secs.map((z, k) => (k === i ? { ...z, p: y } : z)))} />
+        </div>
+      ))}
+      <button type="button" className="btn" style={{ marginTop: 10 }} onClick={() => setL('sections', [...secs, { h: '', p: '' }])}><Plus size={14} /> Agregar sección</button>
+    </div>
   );
 }
 

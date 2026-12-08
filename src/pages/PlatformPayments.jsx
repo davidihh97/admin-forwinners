@@ -118,6 +118,7 @@ function Orders({ status, onChange }) {
                       {o.receipt_ref && <div>N.º {o.receipt_ref}</div>}
                       {o.has_img ? <button className="btn ghost sm" onClick={() => showImg(o)}><ImageIcon size={14} /> Ver foto</button> : null}
                       {o.receipt_at ? <div className="small muted">{when(o.receipt_at)}</div> : !o.receipt_ref && <span className="small muted">Por WhatsApp o aún no envía</span>}
+                      {o.terms_at ? <div className="small muted" title="Aceptó los términos y que la compra es definitiva al enviar el comprobante">Términos v{o.terms_version} ✓</div> : o.student_terms && <div className="small muted" title="Aceptó los términos al registrarse">Términos v{o.student_terms} (registro)</div>}
                     </td>
                     <td>
                       <span className={`chip ${tag}`}>{label}</span>

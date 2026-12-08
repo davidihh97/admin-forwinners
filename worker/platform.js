@@ -6,7 +6,7 @@
 import { audit } from './extra.js';
 
 const DAY = 86400_000;
-const LIST_COLS = 'o.id, o.code, o.amount_cents, o.status, o.created_at, o.paid_at, o.paid_by, o.receipt_ref, o.receipt_at, o.note, (o.receipt_img IS NOT NULL) AS has_img, s.id AS student_id, s.name, s.email, s.cedula, s.phone, s.status AS student_status, s.access_until';
+const LIST_COLS = 'o.id, o.code, o.amount_cents, o.status, o.created_at, o.paid_at, o.paid_by, o.receipt_ref, o.receipt_at, o.note, o.terms_version, o.terms_at, s.terms_version AS student_terms, (o.receipt_img IS NOT NULL) AS has_img, s.id AS student_id, s.name, s.email, s.cedula, s.phone, s.status AS student_status, s.access_until';
 
 export async function platform(request, env, url, ctx) {
   const { user, json, need, body, can } = ctx;
