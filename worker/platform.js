@@ -149,7 +149,11 @@ export async function platform(request, env, url, ctx) {
       }
       if (m === 'DELETE') {
         need(kind !== 'general', 400, 'No se puede borrar la configuración general');
-        await env.DB.prepare('DELETE FROM pf_content WHERE key = ?').bind(key).run();
+        // La marca «deleted:…» evita que una actualización del contenido inicial vuelva a crearlo.
+        await env.DB.batch([
+          env.DB.prepare('DELETE FROM pf_content WHERE key = ?').bind(key),
+          env.DB.prepare("INSERT OR REPLACE INTO pf_content (key, kind, title, draft, published, updated_at, updated_by) VALUES (?, 'meta', 'Borrado', '1', '1', ?, ?)").bind('deleted:' + key, Date.now(), who),
+        ]);
         await audit(env, user, 'borró', 'plataforma', key, `Contenido ${key}`);
         return json({ ok: true });
       }

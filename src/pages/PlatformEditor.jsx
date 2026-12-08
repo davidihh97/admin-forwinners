@@ -476,9 +476,22 @@ function UniEditor({ v, set, lessons }) {
 }
 
 // ---------- Lección ----------
+const EX_TYPES = [
+  { value: 'fija', label: 'Fija' }, { value: 'plantilla', label: 'Plantilla' }, { value: 'vf', label: 'V/F' },
+  { value: 'completar', label: 'Completar' }, { value: 'ordenar', label: 'Ordenar' }, { value: 'emparejar', label: 'Emparejar' },
+];
+const EX_TEMPLATES = {
+  fija: { type: 'fija', q: '', options: ['', '', '', ''], explain: '' },
+  plantilla: { type: 'plantilla', q: '¿Cuánto es {a} + {b}?', vars: { a: '1..9', b: '1..9' }, answer: 'a+b', explain: '{a} + {b} = {=a+b}' },
+  vf: { type: 'vf', q: '', answer: true, explain: '' },
+  completar: { type: 'completar', q: 'El ___ …', answers: [''], explain: '' },
+  ordenar: { type: 'ordenar', q: 'Ordena los pasos:', items: ['', '', ''], explain: '' },
+  emparejar: { type: 'emparejar', q: 'Une cada elemento con su pareja:', pairs: [['', ''], ['', ''], ['', '']], explain: '' },
+};
+const NEW_EX = { vf: ['Verdadero o falso', EX_TEMPLATES.vf], completar: ['Completar', EX_TEMPLATES.completar], ordenar: ['Ordenar', EX_TEMPLATES.ordenar], emparejar: ['Emparejar', EX_TEMPLATES.emparejar] };
 const BLOCKS = [
   { value: 'h', label: 'Subtítulo' }, { value: 'p', label: 'Párrafo' }, { value: 'list', label: 'Lista' },
-  { value: 'formula', label: 'Fórmula' }, { value: 'ex', label: 'Ejemplo' }, { value: 'tip', label: 'Tip' },
+  { value: 'formula', label: 'Fórmula' }, { value: 'ex', label: 'Ejemplo' }, { value: 'tip', label: 'Tip' }, { value: 'check', label: 'Comprueba' },
 ];
 
 function LessonEditor({ v, set }) {
@@ -509,20 +522,28 @@ function LessonEditor({ v, set }) {
                 <span className="grow" />
                 <ItemTools list={theory} i={i} label="bloque" onChange={setTheory} />
               </div>
-              {b.t === 'h'
+              {b.t === 'check' ? (
+                <div className="grid g2">
+                  <Text label="Pregunta de comprobación" area rows={2} value={b.text} onChange={(x) => setTheory(theory.map((y, k) => (k === i ? { ...y, text: x } : y)))} />
+                  <Lines label="Opciones (la PRIMERA es la correcta)" rows={3} value={b.options} onChange={(x) => setTheory(theory.map((y, k) => (k === i ? { ...y, options: x } : y)))} />
+                  <div style={{ gridColumn: '1 / -1' }}><Text label="Explicación al acertar" value={b.explain} onChange={(x) => setTheory(theory.map((y, k) => (k === i ? { ...y, explain: x } : y)))} /></div>
+                </div>
+              ) : b.t === 'h'
                 ? <input className="input" style={{ fontWeight: 700 }} value={b.text} onChange={(e) => setTheory(theory.map((y, k) => (k === i ? { ...y, text: e.target.value } : y)))} />
                 : <textarea className="input" rows={b.t === 'p' ? 4 : 3} value={b.text} placeholder={b.t === 'list' ? 'Un elemento por línea' : ''} onChange={(e) => setTheory(theory.map((y, k) => (k === i ? { ...y, text: e.target.value } : y)))} />}
             </div>
           ))}
           <div className="row">
-            {BLOCKS.map((o) => <button key={o.value} className="btn ghost sm" onClick={() => setTheory([...theory, { t: o.value, text: '' }])}><Plus size={13} /> {o.label}</button>)}
+            {BLOCKS.map((o) => <button key={o.value} className="btn ghost sm" onClick={() => setTheory([...theory, o.value === 'check' ? { t: 'check', text: '', options: ['', '', ''], explain: '' } : { t: o.value, text: '' }])}><Plus size={13} /> {o.label}</button>)}
           </div>
         </div>
       ) : (
         <>
           <div className="alert info" style={{ marginBottom: 12 }}>
             <div>
-              <b>Fija</b>: la primera opción es la correcta (se barajan al mostrarse). <b>Plantilla</b>: datos al azar en cada intento.
+              <b>Fija</b>: la primera opción es la correcta (se barajan al mostrarse). <b>Plantilla</b>: datos al azar en cada intento; en la práctica y la evaluación a veces se pide escribir el número.
+              <b> Verdadero/falso</b>, <b>Completar</b> (marca el espacio con ___), <b>Ordenar</b> (escribe los pasos en el orden correcto) y <b>Emparejar</b> (una pareja por línea: <code>izquierda = derecha</code>). Todos admiten pista y solución paso a paso.
+              Cada parte de la teoría empieza con un subtítulo; agrega bloques «Comprueba» para preguntas rápidas dentro de la clase.
               Variables: <code>a = 1..9</code>, <code>b = 0.5..3:0.5</code> (paso), <code>c = 2,3,5</code> (lista), <code>d = =a*b</code> (cálculo).
               En el texto: <code>{'{a}'}</code>, <code>{'{=a*b}'}</code>, <code>{'{+b}'}</code> (con signo), <code>{'{*a}'}</code> (coeficiente), <code>{'{(b)}'}</code> (paréntesis si es negativo).
               Funciones: sqrt, abs, round, sin/cos/tan (grados), log, ln, gcd, fact, comb.
@@ -532,6 +553,7 @@ function LessonEditor({ v, set }) {
           <div className="row">
             <button className="btn" onClick={() => setEx([...exercises, { type: 'fija', q: '', options: ['', '', '', ''], explain: '' }])}><Plus size={14} /> Pregunta fija</button>
             <button className="btn" onClick={() => setEx([...exercises, { type: 'plantilla', q: '¿Cuánto es {a} + {b}?', vars: { a: '1..9', b: '1..9' }, answer: 'a+b', explain: '{a} + {b} = {=a+b}' }])}><Plus size={14} /> Plantilla con datos al azar</button>
+            {Object.entries(NEW_EX).map(([k, [label, tpl]]) => <button key={k} className="btn ghost" onClick={() => setEx([...exercises, JSON.parse(JSON.stringify(tpl))])}><Plus size={14} /> {label}</button>)}
           </div>
         </>
       )}
@@ -558,14 +580,35 @@ function ExerciseEditor({ ex, i, list, setList }) {
     <div className="card" style={{ marginBottom: 12, borderColor: err ? 'var(--bad)' : undefined }}>
       <div className="row" style={{ marginBottom: 10 }}>
         <b>#{i + 1}</b>
-        <Seg value={ex.type} onChange={(type) => upd(type === 'fija' ? { type, options: ex.options || ['', '', '', ''] } : { type, vars: ex.vars || {}, answer: ex.answer || '' })} options={[{ value: 'fija', label: 'Fija' }, { value: 'plantilla', label: 'Plantilla' }]} />
+        <Seg value={ex.type} onChange={(type) => setList(list.map((y, k) => (k === i ? { ...JSON.parse(JSON.stringify(EX_TEMPLATES[type])), q: ex.q || '', explain: ex.explain || '', hint: ex.hint, steps: ex.steps } : y)))} options={EX_TYPES} />
         <span className="grow" />
         <button className="btn ghost sm" onClick={sample}><Eye size={14} /> Probar</button>
         <button className="btn ghost icon sm" title="Duplicar" onClick={() => setList([...list.slice(0, i + 1), JSON.parse(JSON.stringify(ex)), ...list.slice(i + 1)])}><Copy size={14} /></button>
         <ItemTools list={list} i={i} label="ejercicio" onChange={setList} />
       </div>
       <Text label="Pregunta" area rows={2} value={ex.q} onChange={(x) => upd({ q: x })} />
-      {ex.type === 'fija' ? (
+      {ex.type === 'vf' ? (
+        <div className="grid g2" style={{ marginTop: 10 }}>
+          <Seg value={ex.answer === false ? 'f' : 'v'} onChange={(x) => upd({ answer: x === 'v' })} options={[{ value: 'v', label: 'Verdadero' }, { value: 'f', label: 'Falso' }]} />
+          <Text label="Explicación" area rows={3} value={ex.explain} onChange={(x) => upd({ explain: x })} />
+        </div>
+      ) : ex.type === 'completar' ? (
+        <div className="grid g2" style={{ marginTop: 10 }}>
+          <Lines label="Respuestas aceptadas (una por línea; no importan tildes ni mayúsculas)" rows={3} value={ex.answers} onChange={(x) => upd({ answers: x })} />
+          <Lines label="Opciones incorrectas (opcional: con ellas también sale en el simulador)" rows={3} value={ex.wrong} onChange={(x) => upd({ wrong: x })} />
+          <div style={{ gridColumn: '1 / -1' }}><Text label="Explicación" area rows={2} value={ex.explain} onChange={(x) => upd({ explain: x })} /></div>
+        </div>
+      ) : ex.type === 'ordenar' ? (
+        <div className="grid g2" style={{ marginTop: 10 }}>
+          <Lines label="Elementos en el ORDEN CORRECTO (uno por línea; se muestran mezclados)" rows={5} value={ex.items} onChange={(x) => upd({ items: x })} />
+          <Text label="Explicación" area rows={4} value={ex.explain} onChange={(x) => upd({ explain: x })} />
+        </div>
+      ) : ex.type === 'emparejar' ? (
+        <div className="grid g2" style={{ marginTop: 10 }}>
+          <Lines label="Parejas (una por línea: izquierda = derecha)" rows={5} value={(ex.pairs || []).map((p) => p.join(' = '))} onChange={(x) => upd({ pairs: x.map((l) => { const at = l.indexOf('='); return at < 0 ? [l.trim(), ''] : [l.slice(0, at).trim(), l.slice(at + 1).trim()]; }) })} />
+          <Text label="Explicación" area rows={4} value={ex.explain} onChange={(x) => upd({ explain: x })} />
+        </div>
+      ) : ex.type === 'fija' ? (
         <div className="grid g2" style={{ marginTop: 10 }}>
           <Lines label="Opciones (una por línea; la PRIMERA es la correcta)" value={ex.options} onChange={(x) => upd({ options: x })} />
           <Text label="Explicación" area rows={4} value={ex.explain} onChange={(x) => upd({ explain: x })} />
@@ -586,13 +629,24 @@ function ExerciseEditor({ ex, i, list, setList }) {
           <div style={{ gridColumn: '1 / -1' }}><Text label="Explicación (puede usar {variables} y {=cálculos})" area rows={2} value={ex.explain} onChange={(x) => upd({ explain: x })} /></div>
         </div>
       )}
+      <div className="grid g2" style={{ marginTop: 10 }}>
+        <Text label="Pista (opcional, se ve antes de responder)" value={ex.hint} onChange={(x) => upd({ hint: x || undefined })} />
+        {ex.type === 'plantilla' ? <Select label="Forma de responder" value={ex.input || 'auto'} onChange={(x) => upd({ input: x === 'auto' ? undefined : x })} options={[{ value: 'auto', label: 'A veces escribir el número' }, { value: 'si', label: 'Siempre escribir el número' }, { value: 'no', label: 'Siempre elegir una opción' }]} /> : <span />}
+        <div style={{ gridColumn: '1 / -1' }}><Lines label="Solución paso a paso (opcional, un paso por línea; en plantillas puede usar {variables})" rows={3} value={ex.steps} onChange={(x) => upd({ steps: x.length ? x : undefined })} /></div>
+      </div>
       {err && <div className="alert bad" style={{ marginTop: 10 }}>Error: {err}</div>}
       {preview && (
         <div className="pf-preview">
           {preview.error ? <span className="muted">{preview.error}</span> : (
             <>
               <b>{preview.q}</b>
-              <div className="row" style={{ marginTop: 8 }}>{preview.options.map((o) => <span key={o} className={`chip ${o === preview.answer ? 'tag-ok' : 'tag-mut'}`}>{o}</span>)}</div>
+              {preview.options ? (
+                <div className="row" style={{ marginTop: 8 }}>{preview.options.map((o) => <span key={o} className={`chip ${o === preview.answer ? 'tag-ok' : 'tag-mut'}`}>{o}</span>)}</div>
+              ) : (
+                <div className="small" style={{ marginTop: 8 }}><span className="muted">{preview.kind === 'escribir' ? 'El estudiante escribe:' : preview.kind === 'ordenar' ? 'Se muestra: ' + preview.items.join(' · ') + ' — Orden correcto:' : 'Respuesta:'}</span> <span className="chip tag-ok">{preview.answer}</span></div>
+              )}
+              {preview.hint && <div className="small muted" style={{ marginTop: 8 }}>Pista: {preview.hint}</div>}
+              {preview.steps && <ol className="small muted" style={{ marginTop: 8, paddingLeft: 18 }}>{preview.steps.map((x, k) => <li key={k}>{x}</li>)}</ol>}
               {preview.explain && <div className="small muted" style={{ marginTop: 8 }}>{preview.explain}</div>}
               <button className="btn ghost sm" style={{ marginTop: 6 }} onClick={sample}>Otra</button>
             </>
