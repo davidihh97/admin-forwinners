@@ -25,6 +25,7 @@ export const SECTION_TYPES = {
   text: { label: 'Texto con imagen', icon: '📝' },
   cta: { label: 'Llamado a la acción', icon: '📣' },
   faq: { label: 'Preguntas frecuentes', icon: '❓' },
+  html: { label: 'HTML personalizado (código, videos, mapas, formularios)', icon: '</>' },
 };
 
 export const BUTTON_STYLES = {
@@ -32,6 +33,55 @@ export const BUTTON_STYLES = {
   outline: 'Secundario (solo borde)',
   whatsapp: 'Abre WhatsApp',
 };
+
+/** Plantillas para la sección de HTML personalizado. Usan las clases de la web para verse igual. */
+export const HTML_TEMPLATES = [
+  { id: 'cards', label: 'Tarjetas (3 columnas)', html: `<div class="g g3">
+  <div class="card">
+    <h3>Título 1</h3>
+    <p>Texto de la primera tarjeta.</p>
+  </div>
+  <div class="card">
+    <h3>Título 2</h3>
+    <p>Texto de la segunda tarjeta.</p>
+  </div>
+  <div class="card">
+    <h3>Título 3</h3>
+    <p>Texto de la tercera tarjeta.</p>
+  </div>
+</div>` },
+  { id: 'youtube', label: 'Video de YouTube', html: `<h2 class="c">Mira nuestro video</h2>
+<iframe src="https://www.youtube-nocookie.com/embed/ID_DEL_VIDEO" style="width:100%;aspect-ratio:16/9;border:0;border-radius:var(--r-card);margin-top:24px" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>` },
+  { id: 'map', label: 'Mapa de Google', html: `<h2 class="c">Dónde estamos</h2>
+<iframe src="https://www.google.com/maps?q=Quito%2C%20Ecuador&output=embed" style="width:100%;height:380px;border:0;border-radius:var(--r-card);margin-top:24px"></iframe>` },
+  { id: 'form', label: 'Formulario de Google', html: `<h2 class="c">Inscríbete</h2>
+<iframe src="https://docs.google.com/forms/d/e/ID_DEL_FORMULARIO/viewform?embedded=true" style="width:100%;height:720px;border:0;margin-top:24px"></iframe>` },
+  { id: 'table', label: 'Tabla de precios', html: `<h2 class="c">Precios</h2>
+<table style="width:100%;border-collapse:collapse;margin-top:24px">
+  <thead><tr><th style="text-align:left;padding:10px;border-bottom:2px solid var(--brand)">Curso</th><th style="text-align:left;padding:10px;border-bottom:2px solid var(--brand)">Duración</th><th style="text-align:right;padding:10px;border-bottom:2px solid var(--brand)">Precio</th></tr></thead>
+  <tbody>
+    <tr><td style="padding:10px;border-bottom:1px solid #e5e7eb">Curso 1</td><td style="padding:10px;border-bottom:1px solid #e5e7eb">8 semanas</td><td style="padding:10px;text-align:right;border-bottom:1px solid #e5e7eb"><b>$100</b></td></tr>
+    <tr><td style="padding:10px;border-bottom:1px solid #e5e7eb">Curso 2</td><td style="padding:10px;border-bottom:1px solid #e5e7eb">12 semanas</td><td style="padding:10px;text-align:right;border-bottom:1px solid #e5e7eb"><b>$150</b></td></tr>
+  </tbody>
+</table>` },
+  { id: 'imgtext', label: 'Imagen con texto', html: `<div class="g g2" style="align-items:center">
+  <img src="/img/logo.png" alt="Descripción de la imagen" style="max-width:100%;border-radius:var(--r-card)">
+  <div>
+    <h2>Un título</h2>
+    <p>Escribe aquí el texto que acompaña a la imagen.</p>
+    <p><a class="btn" href="contacto.html">Más información</a></p>
+  </div>
+</div>` },
+  { id: 'quote', label: 'Testimonio', html: `<blockquote class="card" style="max-width:720px;margin:0 auto;text-align:center">
+  <p style="font-size:1.2em">“Gracias a For Winners ingresé a la universidad que quería.”</p>
+  <p><b>Nombre del estudiante</b> · <small>Carrera</small></p>
+</blockquote>` },
+  { id: 'banner', label: 'Aviso destacado', html: `<div class="card" style="text-align:center;border:2px solid var(--gold, #C9A13B)">
+  <h3>📢 ¡Inscripciones abiertas!</h3>
+  <p>Cupos limitados para el próximo ciclo.</p>
+</div>` },
+  { id: 'blank', label: 'En blanco', html: '' },
+];
 
 export function newSection(type, id, page = 'index.html') {
   const base = { id, type, page, position: 'bottom', visible: true, bg: 'none', title: '', subtitle: '', buttons: [], items: [] };
@@ -48,6 +98,8 @@ export function newSection(type, id, page = 'index.html') {
       return { ...base, title: 'Preguntas frecuentes', items: [{ title: '¿Pregunta?', text: 'Respuesta' }] };
     case 'cta':
       return { ...base, bg: 'dark', title: '¿Listo para empezar?', buttons: [{ label: 'Escríbenos por WhatsApp', url: '', style: 'whatsapp' }] };
+    case 'html':
+      return { ...base, title: '', html: HTML_TEMPLATES[0].html };
     default:
       return { ...base, title: 'Título', body: 'Escribe aquí el texto.', image: '', imageSide: 'right' };
   }

@@ -446,3 +446,4 @@ button.kpi { font: inherit; color: inherit; width: 100%; }
 .cs-list { padding: 22px; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; }
 @media (max-width: 800px) { .modal.class-screen { grid-template-columns: 1fr; overflow: auto; } .cs-qr { border-right: 0; border-bottom: 1px solid var(--line); } }
 .linkbox, .cs-qr .mono { font-feature-settings: 'calt' 0; }
+.code-area { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; tab-size: 2; resize: vertical; }
