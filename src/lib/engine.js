@@ -166,7 +166,7 @@ export function makeQuestion(ex) {
   }
   if (ex.type !== 'plantilla') throw new Error(`Tipo desconocido: ${ex.type}`);
   const dec = ex.decimals ?? 2;
-  const unit = ex.unit ? ' ' + ex.unit : '';
+  const unit = ex.unit ? (ex.unit === '°' ? '°' : ' ' + ex.unit) : '';
   let lastErr;
   for (let tries = 0; tries < 60; tries++) {
     try {

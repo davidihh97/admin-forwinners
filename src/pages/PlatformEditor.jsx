@@ -354,6 +354,18 @@ function UniEditor({ v, set, lessons }) {
             {UNI_FIELDS.map(([k, label]) => <Text key={k} label={label} value={v[k]} onChange={(x) => set({ ...v, [k]: x })} />)}
           </div>
           <div style={{ marginTop: 12 }}><Text label="Nota o descripción" area rows={3} value={v.note} onChange={(x) => set({ ...v, note: x })} /></div>
+          <h4 style={{ margin: '18px 0 6px' }}>Qué evalúa (áreas del examen)</h4>
+          <p className="small muted" style={{ marginBottom: 10 }}>Tarjetas informativas que ve el estudiante. Para separar materias por carrera usa la pestaña Facultades.</p>
+          {(v.areas || []).map((a, i) => (
+            <div className="pf-block" key={i}>
+              <div className="row"><b className="grow">{a.name || 'Área'}</b><ItemTools list={v.areas} i={i} label="área" onChange={(x) => set({ ...v, areas: x })} /></div>
+              <div className="grid g2">
+                <Text label="Nombre" value={a.name} onChange={(x) => set({ ...v, areas: v.areas.map((y, k) => (k === i ? { ...y, name: x } : y)) })} />
+                <Text label="Descripción" area rows={2} value={a.text} onChange={(x) => set({ ...v, areas: v.areas.map((y, k) => (k === i ? { ...y, text: x } : y)) })} />
+              </div>
+            </div>
+          ))}
+          <button className="btn" onClick={() => set({ ...v, areas: [...(v.areas || []), { name: '', text: '' }] })}><Plus size={14} /> Agregar área</button>
         </div>
       )}
 
