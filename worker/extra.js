@@ -57,7 +57,7 @@ export function ensureSchema(env) {
 const ENTITY = {
   people: 'Persona', courses: 'Curso', course_groups: 'Curso', enrollments: 'Inscripción', payments: 'Pago', exam_scores: 'Nota',
   inquiries: 'Interesado', teacher_payouts: 'Pago a profesor', attendance_log: 'Asistencia', expenses: 'Gasto', media: 'Foto o video',
-  operations: 'Horario y cursos', site_published: 'Página web', kiosk: 'Enlace de firma', admin_users: 'Usuario',
+  operations: 'Horario y cursos', site_published: 'Página web', kiosk: 'Enlace de firma', admin_users: 'Usuario', plataforma: 'Plataforma',
 };
 export const entityName = (k) => ENTITY[k] || k;
 

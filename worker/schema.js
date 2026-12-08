@@ -2,7 +2,7 @@
 
 export const MODULES = [
   'horario', 'espacios', 'cursos', 'temas', 'simulador', 'ajustes', 'web',
-  'interesados', 'estudiantes', 'grupos', 'pagos', 'profesores', 'asistencia', 'notas', 'recordatorios', 'finanzas',
+  'interesados', 'estudiantes', 'grupos', 'pagos', 'profesores', 'asistencia', 'notas', 'recordatorios', 'finanzas', 'plataforma',
 ];
 
 // Documento 'operations': qué módulo permite cambiar cada parte.

@@ -21,7 +21,9 @@
   ],
   "vars": {
     // Página que se abre en el editor visual.
-    "SITE_URL": "https://forwinnersec.com"
+    "SITE_URL": "https://forwinnersec.com",
+    // Plataforma de estudiantes (sección Plataforma: pagos y editor).
+    "PLATFORM_URL": "https://platform.forwinnersec.com"
   },
   // Dominio del panel (requiere que forwinnersec.com esté en Cloudflare).
   "routes": [{ "pattern": "admin.forwinnersec.com", "custom_domain": true }]

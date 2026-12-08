@@ -93,3 +93,12 @@ Editor de la web → «Temática de temporada (Navidad, fiestas…)». Guarda `t
 `{ modo: 'auto'|'force'|'off', forzar, intensidad: 'baja'|'media'|'alta', saludo, temas: { id: { on, variante, desde, hasta, saludo, intensidad } } }`.
 La web decide qué mostrar con `for-winners-website/web/src/season/calendar.js`; `src/site/seasonCalendar.js` es una copia
 de ese archivo para que el panel muestre las mismas fechas y la temática de hoy. El ojo de cada temática la muestra en la vista previa.
+
+## Plataforma de estudiantes (platform.forwinnersec.com)
+
+Grupo **Plataforma** del menú (permiso «Plataforma (pagos y editor)»):
+
+- **Pagos de la plataforma**: comprobantes que suben los estudiantes (o que envían por WhatsApp). El contador del menú y de la pestaña muestra cuántos hay por verificar y el navegador avisa cuando llega uno nuevo (se consulta cada minuto). **Activar** da acceso por los días configurados; **Rechazar** pide un motivo que el estudiante ve en su pantalla. Pestaña **Estudiantes**: extender acceso (también becas), suspender, reactivar o cerrar su sesión.
+- **Editor de la plataforma**: General (precio, días de acceso, WhatsApp, cuenta bancaria y textos), Universidades (datos, facultades, temario; crear, ocultar o borrar) y Lecciones (teoría por bloques y ejercicios fijos o con datos al azar, con botón **Probar**). Todo se guarda como borrador y se aplica con **Publicar**; cada publicación queda en el historial.
+
+Las tablas `pf_*` las crea `npm run db:migrate` del repositorio `platform-for-winners` (publicar la plataforma antes que el panel). `src/lib/engine.js` es copia exacta de `worker/engine.js` de la plataforma.
