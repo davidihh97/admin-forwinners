@@ -455,3 +455,9 @@ button.kpi { font: inherit; color: inherit; width: 100%; }
 .pick-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
 .pick-item:hover { background: var(--panel-2); }
 .pick-item.on { background: var(--accent-soft); }
+
+/* Reseñas */
+.rv-admin { display: grid; gap: 12px; }
+.rv-item { display: grid; gap: 10px; }
+.rv-item .rv-stars { color: #c9a13b; font-size: 1.05rem; letter-spacing: 1px; }
+.rv-body { margin: 0; white-space: pre-line; line-height: 1.5; overflow-wrap: anywhere; }

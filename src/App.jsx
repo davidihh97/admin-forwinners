@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LayoutDashboard, CalendarDays, DoorOpen, GraduationCap, BookOpenCheck, Palette, Settings,
   LogOut, Undo2, Redo2, Menu, Calculator, Inbox, Users, Wallet, ClipboardCheck,
-  Trophy, BellRing, Presentation, ShieldCheck, Search, PiggyBank, History, ExternalLink, ChevronRight,
+  Trophy, BellRing, Presentation, ShieldCheck, Search, PiggyBank, History, ExternalLink, ChevronRight, MessageSquareQuote,
 } from 'lucide-react';
 import { StoreProvider, useStore } from './lib/store';
 import { me, logout } from './lib/backend';
@@ -25,6 +25,7 @@ import Reminders from './pages/Reminders';
 import UsersPage from './pages/Users';
 import Finance from './pages/Finance';
 import Activity from './pages/Activity';
+import Reviews from './pages/Reviews';
 
 const PAGES = [
   { group: 'General' },
@@ -47,12 +48,17 @@ const PAGES = [
   { id: 'simulador', label: 'Simulador', icon: Calculator, el: Simulator, perm: 'simulador' },
   { group: 'Página web' },
   { id: 'web', label: 'Editor de la web', icon: Palette, el: SiteEditor, perm: 'web', uses: 'site' },
+  { id: 'resenas', label: 'Reseñas', icon: MessageSquareQuote, el: Reviews, owner: true, table: true },
   { group: 'Sistema' },
   { id: 'usuarios', label: 'Usuarios', icon: ShieldCheck, el: UsersPage, owner: true, table: true },
   { id: 'actividad', label: 'Actividad', icon: History, el: Activity, owner: true, table: true },
   { id: 'ajustes', label: 'Ajustes', icon: Settings, el: SettingsPage },
 ];
 
+// Enlaces directos como admin.forwinnersec.com/resenas abren esa sección (el panel usa #/seccion).
+if (/^\/[a-z-]+\/?$/.test(window.location.pathname) && !window.location.hash) {
+  window.history.replaceState(null, '', `/#/${window.location.pathname.replace(/\//g, '')}`);
+}
 const readHash = () => window.location.hash.replace('#/', '') || 'inicio';
 const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
