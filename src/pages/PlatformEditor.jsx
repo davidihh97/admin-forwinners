@@ -275,11 +275,13 @@ function GeneralEditor({ v, set }) {
   return (
     <>
       <div className="card" style={{ marginBottom: 12 }}>
-        <div className="card-h"><b>Precio y acceso</b></div>
+        <div className="card-h"><b>Precio, acceso y evaluación</b></div>
         <div className="grid g3">
           <Num label="Precio (USD)" value={v.price} onChange={(x) => set({ ...v, price: x })} min={1} hint="Las órdenes nuevas usan este valor." />
           <Num label="Días de acceso por pago" value={v.accessDays} onChange={(x) => set({ ...v, accessDays: x })} min={1} />
           <Text label="WhatsApp que recibe comprobantes" value={v.wa} onChange={(x) => set({ ...v, wa: x.replace(/\D/g, '') })} hint="Con código de país, sin +. Ej. 593999769785" />
+          <Num label="Preguntas por evaluación de tema" value={v.evalQuestions ?? 10} onChange={(x) => set({ ...v, evalQuestions: x })} min={3} max={30} />
+          <Num label="Nota mínima para dominar un tema (%)" value={v.passScore ?? 70} onChange={(x) => set({ ...v, passScore: x })} min={1} max={100} />
         </div>
       </div>
       <div className="card" style={{ marginBottom: 12 }}>
