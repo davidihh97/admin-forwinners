@@ -458,6 +458,9 @@ function UniEditor({ v, set, lessons }) {
                         <select className="input" style={{ maxWidth: 300 }} value={t.lesson || ''} onChange={(e) => setTopics(u.topics.map((y, k) => (k === ti ? { ...y, lesson: e.target.value || undefined } : y)))}>
                           {lessonOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </select>
+                        {!t.lesson && (
+                          <input className="input" style={{ maxWidth: 200 }} value={t.info || ''} placeholder="Etiqueta (ej. Prueba física)" title="Para requisitos o pruebas prácticas sin clase: se muestra en lugar de «Próximamente»" onChange={(e) => setTopics(u.topics.map((y, k) => (k === ti ? { ...y, info: e.target.value || undefined } : y)))} />
+                        )}
                         <ItemTools list={u.topics} i={ti} label="tema" onChange={setTopics} />
                       </div>
                     ))}
