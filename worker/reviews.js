@@ -13,7 +13,13 @@ let ready = null;
 const ensure = (env) => (ready ||= env.DB.batch([
   env.DB.prepare("CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL, service TEXT, rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5), body TEXT NOT NULL, service_month TEXT, shown_month TEXT, consent INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')), is_test INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT)"),
   env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_reviews_status ON reviews(status, shown_month)'),
-]).catch((e) => { ready = null; throw e; }));
+]).then(async () => {
+  // Fotos de los clientes (las agrega también la web). Si las columnas ya existen, no pasa nada.
+  for (const c of ['photo BLOB', 'photo_mime TEXT', 'photo_at TEXT']) {
+    try { await env.DB.prepare(`ALTER TABLE reviews ADD COLUMN ${c}`).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+  }
+}).catch((e) => { ready = null; throw e; }));
+const COLS = 'id, name, email, service, rating, body, service_month, shown_month, consent, status, is_test, created_at, updated_at, photo_at, (photo IS NOT NULL) AS has_photo';
 
 /** Valida los campos editables; devuelve { set: {...} } o lanza un mensaje. */
 function clean(b) {
@@ -32,6 +38,7 @@ function clean(b) {
 /**
  * /api/reviews                GET    todas las reseñas (con correo completo)
  * /api/reviews/:id            PATCH  editar campos o estado · DELETE eliminar
+ * /api/reviews/:id/photo      GET    foto del cliente (también de las pendientes)
  * /api/reviews/config         GET/PUT lista de servicios del formulario
  */
 export async function reviewsApi(request, env, user, path, { json, fail, body, audit }) {
@@ -57,14 +64,21 @@ export async function reviewsApi(request, env, user, path, { json, fail, body, a
   }
 
   if (path === '/api/reviews' && m === 'GET') {
-    const { results } = await env.DB.prepare('SELECT * FROM reviews ORDER BY created_at DESC, id DESC LIMIT 1000').all();
+    const { results } = await env.DB.prepare(`SELECT ${COLS} FROM reviews ORDER BY created_at DESC, id DESC LIMIT 1000`).all();
     return json(results);
+  }
+
+  const ph = path.match(/^\/api\/reviews\/(\d+)\/photo$/);
+  if (ph && m === 'GET') {
+    const row = await env.DB.prepare('SELECT photo, photo_mime FROM reviews WHERE id = ? AND photo IS NOT NULL').bind(Number(ph[1])).first();
+    if (!row) return fail(404, 'Sin foto');
+    return new Response(new Uint8Array(row.photo), { headers: { 'Content-Type': row.photo_mime || 'image/jpeg', 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff' } });
   }
 
   const r = path.match(/^\/api\/reviews\/(\d+)$/);
   if (r) {
     const id = Number(r[1]);
-    const row = await env.DB.prepare('SELECT * FROM reviews WHERE id = ?').bind(id).first();
+    const row = await env.DB.prepare(`SELECT ${COLS} FROM reviews WHERE id = ?`).bind(id).first();
     if (!row) return fail(404, 'La reseña ya no existe');
     if (m === 'DELETE') {
       await env.DB.prepare('DELETE FROM reviews WHERE id = ?').bind(id).run();
@@ -73,12 +87,15 @@ export async function reviewsApi(request, env, user, path, { json, fail, body, a
     }
     if (m === 'PATCH') {
       let set;
-      try { set = clean(await body(request)); } catch (msg) { return fail(400, typeof msg === 'string' ? msg : 'Datos no válidos'); }
+      let b;
+      try { b = await body(request); set = clean(b); } catch (msg) { return fail(400, typeof msg === 'string' ? msg : 'Datos no válidos'); }
+      // Quitar la foto: { photo: null }
+      if (b.photo === null) Object.assign(set, { photo: null, photo_mime: null, photo_at: null });
       const keys = Object.keys(set);
       if (!keys.length) return json(row);
-      const out = await env.DB.prepare(`UPDATE reviews SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ? RETURNING *`)
+      const out = await env.DB.prepare(`UPDATE reviews SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ? RETURNING ${COLS}`)
         .bind(...keys.map((k) => set[k]), id).first();
-      const what = set.status && keys.length === 1 ? { approved: 'aprobada', rejected: 'rechazada', pending: 'vuelta a pendiente' }[set.status] : 'editada';
+      const what = 'photo' in set && keys.length === 3 ? 'sin foto' : set.status && keys.length === 1 ? { approved: 'aprobada', rejected: 'rechazada', pending: 'vuelta a pendiente' }[set.status] : 'editada';
       await audit(env, user, 'update', 'reviews', id, `Reseña de ${out.name} ${what}`, what === 'editada');
       return json(out);
     }

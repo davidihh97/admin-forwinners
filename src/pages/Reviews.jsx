@@ -103,7 +103,7 @@ export default function Reviews() {
         <div className="card kpi"><div className="l">Formulario</div><div className="small" style={{ marginTop: 6 }}><a href={formUrl} target="_blank" rel="noopener">{formUrl.replace(/^https?:\/\//, '')} <ExternalLink size={12} /></a></div></div>
       </div>
 
-      {nTest > 0 && <div className="alert" style={{ marginBottom: 14 }}>Hay {nTest} reseñas de prueba (su nombre empieza con «Prueba ·»). Para borrarlas todas, ejecuta en la carpeta del sitio:<code style={{ display: 'block', marginTop: 6, overflowWrap: 'anywhere' }}>npx wrangler d1 execute for-winners-db --remote --command="DELETE FROM reviews WHERE is_test = 1"</code></div>}
+      {nTest > 0 && <div className="alert" style={{ marginBottom: 14 }}>Hay {nTest} reseñas de prueba (su nombre termina en «(prueba)»). Para borrarlas todas, ejecuta en la carpeta del sitio:<code style={{ display: 'block', marginTop: 6, overflowWrap: 'anywhere' }}>npx wrangler d1 execute for-winners-db --remote --command="DELETE FROM reviews WHERE is_test = 1"</code></div>}
 
       <div className="card" style={{ marginBottom: 14 }}>
         <div className="row" style={{ flexWrap: 'wrap' }}>
@@ -121,7 +121,10 @@ export default function Reviews() {
         {list.map((r) => (
           <div key={r.id} className="card rv-item">
             <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
-              <div className="grow" style={{ minWidth: 220 }}>
+              {r.has_photo
+                ? <a href={`/api/reviews/${r.id}/photo?v=${encodeURIComponent(r.photo_at || '')}`} target="_blank" rel="noopener"><img className="rv-photo" src={`/api/reviews/${r.id}/photo?v=${encodeURIComponent(r.photo_at || '')}`} alt={`Foto de ${r.name}`} /></a>
+                : <span className="rv-photo rv-photo-none" aria-hidden="true">{String(r.name || '?').trim()[0]?.toUpperCase()}</span>}
+              <div className="grow" style={{ minWidth: 200 }}>
                 <b>{r.name}</b> {r.is_test ? <span className="chip tag-mut">prueba</span> : null}
                 <div className="small"><a href={`mailto:${r.email}`}>{r.email}</a></div>
                 <div className="small muted">{r.service || 'Sin servicio'} · servicio en {monthLabel(r.service_month)} · recibida {fmt(r.created_at)}</div>
@@ -137,6 +140,7 @@ export default function Reviews() {
               {r.status !== 'rejected' && <button className="btn sm" onClick={() => patch(r, { status: 'rejected' }, 'Reseña rechazada')}><X size={14} /> Rechazar</button>}
               {r.status !== 'pending' && <button className="btn sm ghost" onClick={() => patch(r, { status: 'pending' }, 'Vuelta a pendientes')}>Pasar a pendiente</button>}
               <span className="grow" />
+              {r.has_photo ? <button className="btn sm ghost" onClick={() => patch(r, { photo: null }, 'Foto quitada')}>Quitar foto</button> : null}
               <button className="btn sm" onClick={() => setEdit({ ...r })}><Pencil size={14} /> Editar</button>
               <button className="btn sm danger" onClick={() => setDel(r)}><Trash2 size={14} /> Eliminar</button>
             </div>

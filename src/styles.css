@@ -461,3 +461,4 @@ button.kpi { font: inherit; color: inherit; width: 100%; }
 .rv-item { display: grid; gap: 10px; }
 .rv-item .rv-stars { color: #c9a13b; font-size: 1.05rem; letter-spacing: 1px; }
 .rv-body { margin: 0; white-space: pre-line; line-height: 1.5; overflow-wrap: anywhere; }
+.rv-photo { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; flex: none; display: grid; place-items: center; background: #eef2f7; border: 1px solid var(--line); font-weight: 700; color: var(--muted); }
