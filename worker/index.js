@@ -3,6 +3,7 @@
 import { MODULES, OPS_KEYS, CONTENT, TABLES } from './schema.js';
 import { ensureSchema, kiosk, audit, describeRow, summary } from './extra.js';
 import { reviewsApi } from './reviews.js';
+import { platform } from './platform.js';
 
 const COOKIE = 'fw_admin';
 const SESSION_DAYS = 30;
@@ -167,6 +168,7 @@ async function api(request, env, url) {
   if (p === '/api/media/video' && m === 'POST') return uploadVideoPart(request, env, user, url);
   if (p.startsWith('/api/users')) return users(request, env, user, p);
   if (p === '/api/reviews' || p.startsWith('/api/reviews/')) return reviewsApi(request, env, user, p, { json, fail, body, audit });
+  if (p.startsWith('/api/platform/')) return platform(request, env, url, { user, json, need, body, can, HttpError });
   if ((r = p.match(/^\/api\/t\/([a-z_]+)(?:\/(bulk|[\w-]+))?$/))) return table(request, env, user, r[1], r[2], url);
   return fail(404, 'No encontrado');
 }

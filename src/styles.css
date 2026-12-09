@@ -462,3 +462,13 @@ button.kpi { font: inherit; color: inherit; width: 100%; }
 .rv-item .rv-stars { color: #c9a13b; font-size: 1.05rem; letter-spacing: 1px; }
 .rv-body { margin: 0; white-space: pre-line; line-height: 1.5; overflow-wrap: anywhere; }
 .rv-photo { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; flex: none; display: grid; place-items: center; background: #eef2f7; border: 1px solid var(--line); font-weight: 700; color: var(--muted); }
+/* ---------- Plataforma: editor ---------- */
+.pf-editor { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; align-items: start; }
+.pf-list { position: sticky; top: 70px; max-height: calc(100vh - 90px); overflow: auto; padding: 12px; }
+.pf-list .nav-group { margin-top: 12px; }
+.pf-list .list-row { padding: 7px 8px; font-size: 0.86rem; }
+.pf-list .list-row.pf-on { background: var(--panel-2); font-weight: 700; }
+.pf-block { border: 1px solid var(--line-2); border-radius: 10px; padding: 10px; margin-bottom: 10px; display: grid; gap: 8px; }
+.pf-topic { flex-wrap: nowrap; }
+.pf-preview { margin-top: 10px; padding: 12px; border-radius: 10px; background: var(--panel-2); }
+@media (max-width: 900px) { .pf-editor { grid-template-columns: 1fr; } .pf-list { position: static; max-height: 320px; } .pf-topic { flex-wrap: wrap; } }

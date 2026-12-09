@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   LayoutDashboard, CalendarDays, DoorOpen, GraduationCap, BookOpenCheck, Palette, Settings,
   LogOut, Undo2, Redo2, Menu, Calculator, Inbox, Users, Wallet, ClipboardCheck,
   Trophy, BellRing, Presentation, ShieldCheck, Search, PiggyBank, History, ExternalLink, ChevronRight, MessageSquareQuote,
+  BadgeDollarSign, MonitorPlay,
 } from 'lucide-react';
 import { StoreProvider, useStore } from './lib/store';
 import { me, logout } from './lib/backend';
@@ -26,6 +27,9 @@ import UsersPage from './pages/Users';
 import Finance from './pages/Finance';
 import Activity from './pages/Activity';
 import Reviews from './pages/Reviews';
+import PlatformPayments from './pages/PlatformPayments';
+import PlatformEditor from './pages/PlatformEditor';
+import { api } from './lib/backend';
 
 const PAGES = [
   { group: 'General' },
@@ -46,6 +50,9 @@ const PAGES = [
   { id: 'profesores', label: 'Profesores', icon: Presentation, el: Teachers, perm: 'profesores', table: true },
   { id: 'finanzas', label: 'Finanzas', icon: PiggyBank, el: Finance, perm: 'finanzas', table: true },
   { id: 'simulador', label: 'Simulador', icon: Calculator, el: Simulator, perm: 'simulador' },
+  { group: 'Plataforma' },
+  { id: 'plataforma-pagos', label: 'Pagos de la plataforma', icon: BadgeDollarSign, el: PlatformPayments, perm: 'plataforma', table: true, badge: 'review' },
+  { id: 'plataforma-editor', label: 'Editor de la plataforma', icon: MonitorPlay, el: PlatformEditor, perm: 'plataforma', table: true },
   { group: 'Página web' },
   { id: 'web', label: 'Editor de la web', icon: Palette, el: SiteEditor, perm: 'web', uses: 'site' },
   { id: 'resenas', label: 'Reseñas', icon: MessageSquareQuote, el: Reviews, owner: true, table: true },
@@ -121,6 +128,28 @@ function Shell({ onLogout }) {
     return { visible: v, flat: f };
   }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = flat.find((p) => p.id === page) || flat[0];
+
+  // Aviso de comprobantes nuevos de la plataforma: contador en el menú, en la pestaña y notificación del navegador.
+  const [pf, setPf] = useState(null);
+  const lastReview = useRef(null);
+  const onPf = useCallback((s) => {
+    setPf(s);
+    if (lastReview.current !== null && s.review > lastReview.current && 'Notification' in window && Notification.permission === 'granted') {
+      new Notification('For Winners · Plataforma', { body: `Nuevo comprobante por verificar (${s.review} en total)` });
+    }
+    lastReview.current = s.review;
+  }, []);
+  useEffect(() => {
+    if (!can('plataforma')) return;
+    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+    let t;
+    const tick = () => api.get('platform/summary').then(onPf).catch(() => {}).finally(() => { t = setTimeout(tick, 60000); });
+    tick();
+    return () => clearTimeout(t);
+  }, [can, onPf]);
+  useEffect(() => {
+    document.title = pf?.review ? `(${pf.review}) For Winners · Administración` : 'For Winners · Administración';
+  }, [pf]);
   const doc = current.uses === 'site' ? site : ops;
 
   useEffect(() => {
@@ -160,6 +189,7 @@ function Shell({ onLogout }) {
             ) : (
               <button key={p.id} className={`nav-btn ${p.id === current.id ? 'active' : ''}`} onClick={() => go(p.id)} aria-current={p.id === current.id ? 'page' : undefined}>
                 <p.icon size={17} /> {p.label}
+                {p.badge && pf?.[p.badge] ? <span className="count">{pf[p.badge]}</span> : null}
               </button>
             )
           )}
@@ -189,7 +219,7 @@ function Shell({ onLogout }) {
           <a className="btn sm ghost hide-sm" href={siteUrl} target="_blank" rel="noopener"><ExternalLink size={14} /> Ver web</a>
         </header>
         <main className="content" id="main">
-          <Page go={go} />
+          <Page go={go} onChange={onPf} />
         </main>
       </div>
       {palette && <Palette_ pages={flat} onGo={go} onClose={() => setPalette(false)} />}
