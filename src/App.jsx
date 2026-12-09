@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   LayoutDashboard, CalendarDays, DoorOpen, GraduationCap, BookOpenCheck, Palette, Settings,
   LogOut, Undo2, Redo2, Menu, Calculator, Inbox, Users, Wallet, ClipboardCheck,
-  Trophy, BellRing, Presentation, ShieldCheck, Search, PiggyBank, History, ExternalLink, ChevronRight,
+  Trophy, BellRing, Presentation, ShieldCheck, Search, PiggyBank, History, ExternalLink, ChevronRight, MessageSquareQuote,
   BadgeDollarSign, MonitorPlay,
 } from 'lucide-react';
 import { StoreProvider, useStore } from './lib/store';
@@ -26,6 +26,7 @@ import Reminders from './pages/Reminders';
 import UsersPage from './pages/Users';
 import Finance from './pages/Finance';
 import Activity from './pages/Activity';
+import Reviews from './pages/Reviews';
 import PlatformPayments from './pages/PlatformPayments';
 import PlatformEditor from './pages/PlatformEditor';
 import { api } from './lib/backend';
@@ -54,12 +55,17 @@ const PAGES = [
   { id: 'plataforma-editor', label: 'Editor de la plataforma', icon: MonitorPlay, el: PlatformEditor, perm: 'plataforma', table: true },
   { group: 'Página web' },
   { id: 'web', label: 'Editor de la web', icon: Palette, el: SiteEditor, perm: 'web', uses: 'site' },
+  { id: 'resenas', label: 'Reseñas', icon: MessageSquareQuote, el: Reviews, owner: true, table: true },
   { group: 'Sistema' },
   { id: 'usuarios', label: 'Usuarios', icon: ShieldCheck, el: UsersPage, owner: true, table: true },
   { id: 'actividad', label: 'Actividad', icon: History, el: Activity, owner: true, table: true },
   { id: 'ajustes', label: 'Ajustes', icon: Settings, el: SettingsPage },
 ];
 
+// Enlaces directos como admin.forwinnersec.com/resenas abren esa sección (el panel usa #/seccion).
+if (/^\/[a-z-]+\/?$/.test(window.location.pathname) && !window.location.hash) {
+  window.history.replaceState(null, '', `/#/${window.location.pathname.replace(/\//g, '')}`);
+}
 const readHash = () => window.location.hash.replace('#/', '') || 'inicio';
 const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
