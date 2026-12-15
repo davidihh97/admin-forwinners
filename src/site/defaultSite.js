@@ -120,11 +120,11 @@ export const defaultSite = {
   },
   aviso: {
     enabled: true,
-    texto: 'Registro Nacional 2027: del 24 al 28 de noviembre. Es gratis y obligatorio.',
+    texto: 'Preuniversitario 2027: inscripciones abiertas. Exámenes de admisión de enero a marzo.',
     link: 'preuniversitario.html#fechas',
-    linkLabel: 'Ver fechas y cómo hacerlo',
-    hasta: '2026-11-28',
-    id: 'rn-2027',
+    linkLabel: 'Ver fechas y cursos',
+    hasta: '2027-03-07',
+    id: 'pre-2027',
   },
   nivelacion: [
     { n: 'Primaria', p: 6, li: [] },
