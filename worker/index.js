@@ -168,7 +168,7 @@ async function api(request, env, url) {
   if (p === '/api/media/video' && m === 'POST') return uploadVideoPart(request, env, user, url);
   if (p.startsWith('/api/users')) return users(request, env, user, p);
   if (p === '/api/reviews' || p.startsWith('/api/reviews/')) return reviewsApi(request, env, user, p, { json, fail, body, audit });
-  if (p.startsWith('/api/platform/')) return platform(request, env, url, { user, json, need, body, can, HttpError });
+  if (p.startsWith('/api/platform/')) return platform(request, env, url, { user, json, need, body, can, HttpError, hashPassword });
   if ((r = p.match(/^\/api\/t\/([a-z_]+)(?:\/(bulk|[\w-]+))?$/))) return table(request, env, user, r[1], r[2], url);
   return fail(404, 'No encontrado');
 }
