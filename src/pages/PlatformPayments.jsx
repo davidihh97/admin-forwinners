@@ -1,6 +1,6 @@
 // Plataforma → Pagos y estudiantes: comprobantes por verificar (activar / rechazar) y cuentas de estudiantes.
 import { useCallback, useEffect, useState } from 'react';
-import { Check, X, Image as ImageIcon, MessageCircle, RefreshCw, Search, ExternalLink } from 'lucide-react';
+import { Check, X, Image as ImageIcon, MessageCircle, RefreshCw, Search, ExternalLink, Pencil, KeyRound, Copy } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { api } from '../lib/backend';
 import { waLink, firstName } from '../lib/people';
@@ -176,6 +176,8 @@ function Students({ onChange }) {
   const [rows, setRows] = useState(null);
   const [q, setQ] = useState('');
   const [ext, setExt] = useState(null);
+  const [edit, setEdit] = useState(null);
+  const [pw, setPw] = useState(null);
   const load = useCallback(() => api.get(`platform/students?q=${encodeURIComponent(q)}`).then(setRows).catch((e) => { setRows([]); notify(e.message, 'bad'); }), [q, notify]);
   useEffect(() => {
     const t = setTimeout(load, 250);
@@ -184,9 +186,11 @@ function Students({ onChange }) {
   const act = async (s, action, extra = {}) => {
     if (action === 'suspend' && !confirm(`¿Suspender a ${s.name}? Se cierra su sesión y no podrá ingresar.`)) return;
     try {
-      await api.patch(`platform/students/${s.id}`, { action, ...extra });
-      notify('Listo');
+      const r = await api.patch(`platform/students/${s.id}`, { action, ...extra });
+      if (action === 'password') { setPw({ s, done: r.password }); load(); return; }
+      notify(action === 'edit' ? 'Datos guardados' : 'Listo');
       setExt(null);
+      setEdit(null);
       load();
       onChange();
     } catch (e) {
@@ -215,6 +219,8 @@ function Students({ onChange }) {
                     <td>{day(s.access_until)}</td>
                     <td className="small">{s.attempts} prácticas<div className="muted">Último ingreso: {when(s.last_login)}</div></td>
                     <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+                      <button className="btn ghost sm" title="Cambiar correo, nombre o celular" onClick={() => setEdit({ s, email: s.email, name: s.name, phone: s.phone })}><Pencil size={13} /> Datos</button>{' '}
+                      <button className="btn ghost sm" title="Poner una contraseña nueva" onClick={() => setPw({ s, password: '' })}><KeyRound size={13} /> Contraseña</button>{' '}
                       <button className="btn ghost sm" onClick={() => setExt({ s, days: 30 })}>Extender</button>{' '}
                       {s.status === 'suspended'
                         ? <button className="btn ghost sm" onClick={() => act(s, 'restore')}>Reactivar</button>
@@ -227,6 +233,30 @@ function Students({ onChange }) {
             </tbody>
           </table>
         </div>
+      )}
+      {edit && (
+        <Modal title={`Datos de la cuenta · ${edit.s.name}`} onClose={() => setEdit(null)} footer={<><button className="btn ghost" onClick={() => setEdit(null)}>Cancelar</button><button className="btn primary" onClick={() => act(edit.s, 'edit', { email: edit.email, name: edit.name, phone: edit.phone })}>Guardar</button></>}>
+          <Text label="Correo (con este ingresa a la plataforma)" type="email" value={edit.email} onChange={(v) => setEdit({ ...edit, email: v })} />
+          {edit.email.trim().toLowerCase() !== edit.s.email && <div className="alert warn small">Desde ahora deberá ingresar con <b>{edit.email.trim().toLowerCase() || '…'}</b>. Su contraseña no cambia.</div>}
+          <Text label="Nombre y apellido" value={edit.name} onChange={(v) => setEdit({ ...edit, name: v })} />
+          <Text label="Celular" value={edit.phone} onChange={(v) => setEdit({ ...edit, phone: v })} placeholder="09…" />
+        </Modal>
+      )}
+      {pw && !pw.done && (
+        <Modal title={`Nueva contraseña · ${pw.s.name}`} onClose={() => setPw(null)} footer={<><button className="btn ghost" onClick={() => setPw(null)}>Cancelar</button><button className="btn primary" onClick={() => (!pw.password || pw.password.length >= 8 ? act(pw.s, 'password', { password: pw.password }) : notify('Usa al menos 8 caracteres', 'bad'))}>{pw.password ? 'Guardar contraseña' : 'Generar contraseña'}</button></>}>
+          <p className="small muted" style={{ marginTop: 0 }}>Por si olvidó su contraseña. Se cierra su sesión abierta y deberá ingresar con la nueva. Después puede cambiarla él mismo en la plataforma.</p>
+          <Text label="Contraseña nueva (opcional)" value={pw.password} onChange={(v) => setPw({ ...pw, password: v })} placeholder="Vacío = se genera una temporal" hint="Mínimo 8 caracteres." />
+        </Modal>
+      )}
+      {pw?.done && (
+        <Modal title="Contraseña cambiada" onClose={() => setPw(null)} footer={<button className="btn primary" onClick={() => setPw(null)}>Listo</button>}>
+          <p style={{ marginTop: 0 }}>Comparte estos datos con <b>{pw.s.name}</b>. Por seguridad, la contraseña no se vuelve a mostrar.</p>
+          <div className="linkbox"><span className="mono">Correo: {pw.s.email}<br />Contraseña: <b>{pw.done}</b></span></div>
+          <div className="row" style={{ marginTop: 10 }}>
+            <button className="btn" onClick={() => navigator.clipboard.writeText(pw.done).then(() => notify('Contraseña copiada'), () => notify('No se pudo copiar', 'bad'))}><Copy size={14} /> Copiar</button>
+            {pw.s.phone && <a className="btn ok" target="_blank" rel="noopener" href={waLink(pw.s.phone, `Hola ${firstName(pw.s.name)}, te escribimos de For Winners. Tu nueva contraseña para ingresar a la plataforma es: ${pw.done}\nIngresa con tu correo ${pw.s.email} y, si quieres, cámbiala desde tu cuenta.`)}><MessageCircle size={14} /> Enviar por WhatsApp</a>}
+          </div>
+        </Modal>
       )}
       {ext && (
         <Modal title={`Extender acceso · ${ext.s.name}`} onClose={() => setExt(null)} footer={<><button className="btn ghost" onClick={() => setExt(null)}>Cancelar</button><button className="btn primary" onClick={() => act(ext.s, 'extend', { days: ext.days })}>Extender</button></>}>

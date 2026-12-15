@@ -103,6 +103,35 @@ export async function platform(request, env, url, ctx) {
       } else if (b.action === 'logout') {
         await env.DB.prepare('DELETE FROM pf_sessions WHERE student_id = ?').bind(id).run();
         msg = `Cerró la sesión de ${s.name}`;
+      } else if (b.action === 'edit') {
+        // Datos de la cuenta: el correo es con el que ingresa a la plataforma.
+        const email = String(b.email ?? s.email).trim().toLowerCase();
+        const name = String(b.name ?? s.name).trim().replace(/\s+/g, ' ');
+        const phone = String(b.phone ?? s.phone).replace(/\D/g, '');
+        need(/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email), 400, 'Correo no válido');
+        need(name.length >= 5 && name.includes(' '), 400, 'Escribe nombre y apellido');
+        need(/^09\d{8}$/.test(phone), 400, 'Celular no válido (10 dígitos, empieza con 09)');
+        if (email !== s.email) {
+          const taken = await env.DB.prepare('SELECT id FROM pf_students WHERE email = ? AND id != ?').bind(email, id).first();
+          need(!taken, 409, 'Ya existe otra cuenta con ese correo');
+        }
+        await env.DB.prepare('UPDATE pf_students SET email = ?, name = ?, phone = ? WHERE id = ?').bind(email, name, phone, id).run();
+        const changed = [email !== s.email && `correo ${s.email} → ${email}`, name !== s.name && 'nombre', phone !== s.phone && 'celular'].filter(Boolean);
+        msg = `Editó la cuenta de ${name}${changed.length ? ` (${changed.join(', ')})` : ''}`;
+      } else if (b.action === 'password') {
+        // Nueva contraseña (la escribe el administrador o se genera una temporal). Se cierran sus sesiones.
+        let pass = String(b.password || '');
+        if (!pass) {
+          const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
+          pass = Array.from(crypto.getRandomValues(new Uint8Array(10)), (x) => abc[x % abc.length]).join('');
+        }
+        need(pass.length >= 8 && pass.length <= 100, 400, 'La contraseña debe tener al menos 8 caracteres');
+        await env.DB.batch([
+          env.DB.prepare('UPDATE pf_students SET pass_hash = ? WHERE id = ?').bind(await ctx.hashPassword(pass), id),
+          env.DB.prepare('DELETE FROM pf_sessions WHERE student_id = ?').bind(id),
+        ]);
+        await audit(env, user, 'editó', 'plataforma', id, `Cambió la contraseña de ${s.name}`);
+        return json({ ok: true, password: pass });
       } else throw new ctx.HttpError(400, 'Acción no válida');
       await audit(env, user, 'editó', 'plataforma', id, msg);
       return json({ ok: true });
