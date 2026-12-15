@@ -367,6 +367,18 @@ function UniEditor({ v, set, lessons }) {
   const faculties = v.faculties || [];
   const setSubjects = (s) => set({ ...v, subjects: s });
   const lessonOpts = [{ value: '', label: '— Automática (por palabras clave) —' }, ...lessons.map((l) => ({ value: l.id, label: l.title }))];
+  const lessonTitle = (id) => lessons.find((l) => l.id === id)?.title || id;
+  // Un tema puede tener una clase (lesson) o varias (lessons): se combinan en una sola clase.
+  const withLessons = (y, list) => {
+    const { lesson, lessons: _old, ...rest } = y;
+    void lesson;
+    void _old;
+    return list.length > 1 ? { ...rest, lessons: list } : list.length ? { ...rest, lesson: list[0] } : rest;
+  };
+  const currentLessons = (y) => (y.lessons && y.lessons.length ? y.lessons : y.lesson ? [y.lesson] : []);
+  const setMainLesson = (y, id) => (id ? withLessons(y, [id, ...currentLessons(y).slice(1).filter((x) => x !== id)]) : withLessons(y, []));
+  const addLesson = (y, id) => withLessons(y, [...currentLessons(y), id]);
+  const removeLesson = (y, i) => withLessons(y, currentLessons(y).filter((_, k) => k !== i));
   const nTopics = subjects.reduce((a, s) => a + (s.units || []).reduce((b, u) => b + (u.topics || []).length, 0), 0);
   return (
     <>
@@ -455,10 +467,22 @@ function UniEditor({ v, set, lessons }) {
                     {(u.topics || []).map((t, ti) => (
                       <div className="row pf-topic" key={t.id}>
                         <input className="input grow" value={t.name} placeholder="Tema" onChange={(e) => setTopics(u.topics.map((y, k) => (k === ti ? { ...y, name: e.target.value } : y)))} />
-                        <select className="input" style={{ maxWidth: 300 }} value={t.lesson || ''} onChange={(e) => setTopics(u.topics.map((y, k) => (k === ti ? { ...y, lesson: e.target.value || undefined } : y)))}>
+                        <select className="input" style={{ maxWidth: 300 }} value={(t.lessons && t.lessons[0]) || t.lesson || ''} onChange={(e) => setTopics(u.topics.map((y, k) => (k === ti ? setMainLesson(y, e.target.value) : y)))}>
                           {lessonOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </select>
-                        {!t.lesson && (
+                        {(t.lessons || []).slice(1).map((id, li) => (
+                          <span className="pf-chip" key={id} title="Clase adicional del tema: la teoría y los ejercicios se combinan">
+                            + {lessonTitle(id)}
+                            <button type="button" aria-label="Quitar clase" onClick={() => setTopics(u.topics.map((y, k) => (k === ti ? removeLesson(y, li + 1) : y)))}>×</button>
+                          </span>
+                        ))}
+                        {(t.lesson || (t.lessons || []).length > 0) && (t.lessons || []).length < 4 && (
+                          <select className="input" style={{ maxWidth: 170 }} value="" title="Si el tema nombra varios contenidos, agrega sus otras clases" onChange={(e) => e.target.value && setTopics(u.topics.map((y, k) => (k === ti ? addLesson(y, e.target.value) : y)))}>
+                            <option value="">+ Otra clase…</option>
+                            {lessons.filter((l) => !(t.lessons || [t.lesson]).includes(l.id)).map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
+                          </select>
+                        )}
+                        {!t.lesson && !(t.lessons || []).length && (
                           <input className="input" style={{ maxWidth: 200 }} value={t.info || ''} placeholder="Etiqueta (ej. Prueba física)" title="Para requisitos o pruebas prácticas sin clase: se muestra en lugar de «Próximamente»" onChange={(e) => setTopics(u.topics.map((y, k) => (k === ti ? { ...y, info: e.target.value || undefined } : y)))} />
                         )}
                         <ItemTools list={u.topics} i={ti} label="tema" onChange={setTopics} />
